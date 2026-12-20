@@ -1,13 +1,13 @@
 import type { Platform } from './types';
 
 /**
- * Phase 1 content generator.
+ * Content generator (Phase 2).
  *
- * This is deterministic, template-based output. It does NOT call any AI
- * API, so it never pretends external AI generation works. When an AI
- * provider is connected and tested in a later phase, replace the body of
- * generateContent() with a server-side call; the function signature and
- * the approval flow stay the same.
+ * generateContent() is the built-in TEMPLATE generator. It makes no network
+ * call and is always available, so the app works with no API key at all.
+ * When GEMINI_API_KEY (or the generic AI_PROVIDER_* set) is configured on the
+ * server, lib/ai/provider.ts uses the external model instead and validates
+ * its output against the same ContentPack shape.
  */
 
 export interface ContentRequest {
@@ -17,12 +17,45 @@ export interface ContentRequest {
   tone: 'educational' | 'bold' | 'friendly';
 }
 
+export interface TimedScene {
+  /** Timestamp range, e.g. "0:00-0:05". */
+  time: string;
+  scene: string;
+  voiceover: string;
+  visual: string;
+}
+
+export interface PlatformCaptions {
+  tiktok: string;
+  facebookReels: string;
+  youtubeShorts: string;
+}
+
+export interface SeoPack {
+  titles: string[];
+  description: string;
+}
+
+export interface ThumbnailConcept {
+  concept: string;
+  /** Maximum 4 words. */
+  overlayText: string;
+  /** English prompt for an AI image tool. No real logos or brand names. */
+  imagePrompt: string;
+}
+
 export interface ContentPack {
   hooks: string[];
   scriptOutline: string[];
   captions: string[];
   hashtags: string[];
-  mode: 'template' | 'external';
+  timedScript: TimedScene[];
+  platformCaptions: PlatformCaptions;
+  seo: SeoPack;
+  thumbnails: ThumbnailConcept[];
+  /** Nepali (Devanagari) voice-over script, ready for a text-to-speech tool. */
+  nepaliVoiceover: string;
+  mode: 'template' | 'external' | 'gemini';
   note: string;
 }
 
@@ -52,6 +85,10 @@ function slugTag(text: string): string {
   return '#' + text.toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function generateContent(req: ContentRequest): ContentPack {
   const hooks = HOOK_FRAMES[req.tone].map((t) => fill(t, req));
 
@@ -72,14 +109,96 @@ export function generateContent(req: ContentRequest): ContentPack {
   const hashtags = Array.from(
     new Set([topicTag, slugTag(req.audience.split(' ')[0] ?? 'creator'), '#contentcreator', '#learnonline']),
   );
+  const tagLine = hashtags.join(' ');
+
+  const timedScript: TimedScene[] = [
+    {
+      time: '0:00-0:05',
+      scene: 'Hook',
+      voiceover: hooks[0],
+      visual: 'Close-up of the presenter, bold caption on screen.',
+    },
+    {
+      time: '0:05-0:15',
+      scene: 'Problem',
+      voiceover: `Many ${req.audience} struggle with ${req.topic}. Here is why it matters.`,
+      visual: 'Simple graphic showing the problem, then the presenter.',
+    },
+    {
+      time: '0:15-0:40',
+      scene: 'Example',
+      voiceover: `Let us look at one real example of ${req.topic}.`,
+      visual: 'Screen recording or b-roll that shows the example.',
+    },
+    {
+      time: '0:40-0:55',
+      scene: 'Steps',
+      voiceover: 'Step one, step two, step three. Keep each one short.',
+      visual: 'Numbered text cards appear one at a time.',
+    },
+    {
+      time: '0:55-1:00',
+      scene: 'Call to action',
+      voiceover: 'Comment which step you find hardest, and follow for part two.',
+      visual: 'Presenter points at the follow button; end card.',
+    },
+  ];
+
+  const platformCaptions: PlatformCaptions = {
+    tiktok: `${captions[0]} ${tagLine}`.slice(0, 2200),
+    facebookReels: `${captions[1]} ${tagLine}`.slice(0, 2200),
+    youtubeShorts: `${req.topic} in 60 seconds. ${hooks[0]} ${tagLine}`.slice(0, 2200),
+  };
+
+  const seo: SeoPack = {
+    titles: [
+      capitalise(`${req.topic} explained simply for ${req.audience}`).slice(0, 100),
+      capitalise(`${req.topic}: 3 steps for beginners`).slice(0, 100),
+      capitalise(`The ${req.topic} mistake most people make`).slice(0, 100),
+    ],
+    description: [
+      `${capitalise(req.topic)}, explained simply for ${req.audience}.`,
+      'In this short video you will see the key idea, one example and three practical steps.',
+      `Hashtags: ${hashtags.join(' ')}`,
+      'Check every fact before you publish. Add your own source for any number you mention.',
+    ].join('\n\n'),
+  };
+
+  const overlay = req.topic.split(' ').slice(0, 4).join(' ');
+  const thumbnails: ThumbnailConcept[] = [
+    {
+      concept: `Presenter with a surprised expression, one hand pointing at the title text, ${req.topic} on a simple background.`,
+      overlayText: overlay,
+      imagePrompt: `Photorealistic 16:9 YouTube thumbnail, a friendly presenter for ${req.audience} with a surprised expression, pointing at empty space on the left, clean bright background, high contrast, shallow depth of field, no logos, no brand names, no text inside the image.`,
+    },
+    {
+      concept: `Split screen: a messy "before" side and a clean "after" side for ${req.topic}.`,
+      overlayText: 'Before vs after',
+      imagePrompt: `Vertical 9:16 split-screen thumbnail, left side cluttered and dim, right side bright and organised, symbolising ${req.topic}, bold colour blocks, sharp focus, no logos, no text inside the image.`,
+    },
+  ];
+
+  const nepaliVoiceover = [
+    `नमस्ते! आज हामी "${req.topic}" बारे सरल भाषामा कुरा गर्दैछौं।`,
+    `यो ${req.audience} का लागि विशेष उपयोगी हुन सक्छ।`,
+    'पहिलो चरण: सुरुमै मुख्य कुरा बुझ्नुहोस्।',
+    'दोस्रो चरण: एउटा साधारण उदाहरण हेर्नुहोस्।',
+    'तेस्रो चरण: छोटो अभ्यास गर्नुहोस्।',
+    'यदि यो उपयोगी लाग्यो भने, कमेन्टमा बताउनुहोस् र फलो गर्नुहोस्।',
+  ].join(' ');
 
   return {
     hooks,
     scriptOutline,
     captions,
     hashtags,
+    timedScript,
+    platformCaptions,
+    seo,
+    thumbnails,
+    nepaliVoiceover,
     mode: 'template',
     note:
-      'Template output only. No external AI API is connected in Phase 1. Review and edit before submitting for approval.',
+      'Template output only. No AI model is connected. Review every line, check facts, and have a native speaker review the Nepali voice-over before submitting for approval.',
   };
 }

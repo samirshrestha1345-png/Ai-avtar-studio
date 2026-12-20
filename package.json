@@ -2,7 +2,7 @@
   "name": "ai-avatar-studio",
   "version": "0.1.0",
   "private": true,
-  "description": "AI Creator Studio - Phase 1 (human-approval-first content operations)",
+  "description": "AI Creator Studio - Phase 2 (complete content generation, human-approval-first)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

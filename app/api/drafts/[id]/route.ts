@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getDraft, transitionDraft } from '@/lib/store';
+import { deleteDraft, editDraft, getDraft, transitionDraft } from '@/lib/store';
 import type { DraftStatus } from '@/lib/types';
-import { asString, badRequest } from '@/lib/validate';
+import { asDraftEdit, asString, badRequest } from '@/lib/validate';
 
 export const runtime = 'nodejs';
 
@@ -19,6 +19,7 @@ export async function GET(_req: Request, ctx: Ctx) {
  *  - submit  : draft -> pending_review
  *  - approve : pending_review -> approved   (requires approver name)
  *  - reject  : pending_review -> rejected   (requires a note)
+ *  - edit    : changes title, body, hashtags or platform (draft or rejected only)
  */
 export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
@@ -48,9 +49,28 @@ export async function PATCH(req: Request, ctx: Ctx) {
       const draft = await transitionDraft(id, 'rejected', { note });
       return NextResponse.json({ draft });
     }
-    return badRequest('action must be submit, approve or reject.');
+    if (action === 'edit') {
+      const edit = asDraftEdit(body);
+      if (!edit) return badRequest('Nothing valid to change. Check title (max 150), body (max 10000) and platform.');
+      const draft = await editDraft(id, edit);
+      return NextResponse.json({ draft });
+    }
+    return badRequest('action must be submit, approve, reject or edit.');
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Update failed.';
     return NextResponse.json({ error: message }, { status: 409 });
+  }
+}
+
+/** Deletes a draft that was never approved. */
+export async function DELETE(_req: Request, ctx: Ctx) {
+  const { id } = await ctx.params;
+  try {
+    await deleteDraft(id);
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Delete failed.';
+    const status = message === 'Draft not found' ? 404 : 409;
+    return NextResponse.json({ error: message }, { status });
   }
 }

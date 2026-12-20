@@ -19,7 +19,7 @@ export function Sidebar() {
     <aside className="sidebar">
       <div className="brand">
         AI Creator Studio
-        <small>Phase 1 - human approval first</small>
+        <small>Phase 2 - human approval first</small>
       </div>
       <nav className="nav">
         {LINKS.map((l) => {
