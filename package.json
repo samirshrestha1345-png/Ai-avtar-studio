@@ -1,0 +1,26 @@
+{
+  "name": "ai-avatar-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI Creator Studio - Phase 1 (human-approval-first content operations)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.2.9",
+    "react-dom": "^19.2.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.2"
+  },
+  "overrides": {
+    "postcss": "8.5.35"
+  }
+}
