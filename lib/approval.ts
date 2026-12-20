@@ -39,5 +39,5 @@ export function publishBlockReason(draft: Draft): string | null {
   if (process.env.PUBLISHING_ENABLED !== 'true') {
     return 'Publishing is switched off (PUBLISHING_ENABLED is not "true").';
   }
-  return 'No social platform connector is connected yet. Connect and test the API first.';
+  return 'Upload is not built yet (planned for Phase 3). Connection tests only in Phase 2.';
 }

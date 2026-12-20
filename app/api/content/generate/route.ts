@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { generateContent } from '@/lib/content';
+import { getAiProvider } from '@/lib/ai/provider';
 import { PLATFORMS, type Platform } from '@/lib/types';
 import { asString, badRequest } from '@/lib/validate';
 
@@ -25,5 +25,12 @@ export async function POST(req: Request) {
   if (!PLATFORMS.includes(platform)) return badRequest('platform must be youtube, tiktok, instagram or facebook.');
   if (!TONES.includes(tone)) return badRequest('tone must be educational, bold or friendly.');
 
-  return NextResponse.json(generateContent({ topic, audience, platform, tone }));
+  try {
+    const pack = await getAiProvider().generate({ topic, audience, platform, tone });
+    return NextResponse.json(pack);
+  } catch (err) {
+    // Show the safe, short message only. Never leak keys or upstream bodies.
+    const message = err instanceof Error ? err.message : 'Generation failed.';
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 }

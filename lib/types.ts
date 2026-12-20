@@ -43,6 +43,11 @@ export interface DraftEvent {
 export interface ChannelStatus {
   platform: Platform;
   label: string;
+  /** Server env variables are set. */
+  configured: boolean;
+  /** An account is authorised and a token is stored on the server. */
+  linked: boolean;
+  /** configured AND linked. */
   connected: boolean;
   /** Which server env variables must exist before connecting. */
   requiredEnv: string[];

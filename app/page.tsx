@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
   const drafts = await listDrafts();
-  const channels = getChannelStatuses();
+  const channels = await getChannelStatuses();
   const count = (s: string) => drafts.filter((d) => d.status === s).length;
   const connected = channels.filter((c) => c.connected).length;
 
