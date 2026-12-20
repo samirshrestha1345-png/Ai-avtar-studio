@@ -5,5 +5,5 @@ export const runtime = 'nodejs';
 
 /** Returns connection status only. Secret values are never returned. */
 export async function GET() {
-  return NextResponse.json({ channels: getChannelStatuses() });
+  return NextResponse.json({ channels: await getChannelStatuses() });
 }

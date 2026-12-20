@@ -75,3 +75,21 @@ data/                local draft store (created at runtime, git-ignored)
 - The draft store is a local JSON file. It suits single-user development, not multi-user hosting.
 - There is no login yet. Add authentication before deploying publicly.
 - Runs on Next.js 16.5 (no known audit issues at the time of upgrade). Node.js 20.9 or newer is required.
+
+## Phase 2: connectors (what is new)
+
+- **AI provider layer** (`lib/ai/`): template mode by default. External mode only when `AI_PROVIDER_BASE_URL`, `AI_PROVIDER_MODEL` and `AI_PROVIDER_API_KEY` are all set. Model output is validated strictly.
+- **YouTube connector** (`lib/connectors/`): Google OAuth with read-only scope, state cookie for CSRF protection, tokens stored server-side (`data/connectors.json`, mode 0600), automatic token refresh, and a live connection test.
+- **Still not built**: uploading to any platform. Publishing is refused until Phase 3.
+
+### YouTube setup (beginner steps)
+
+1. Go to Google Cloud Console, create a project, and enable **YouTube Data API v3**.
+2. Create OAuth credentials of type **Web application**.
+3. Add `http://localhost:3000/api/auth/youtube/callback` as an authorised redirect URI.
+4. Put the client ID and secret in `.env.local` (never commit that file).
+5. Restart `npm run dev`, open **Channels**, tap **Connect YouTube**, then **Test connection**.
+
+### Tests
+
+`npm test` runs unit tests for the approval rules and AI output validation. `npm run check` runs typecheck and tests.

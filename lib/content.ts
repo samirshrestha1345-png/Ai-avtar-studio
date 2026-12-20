@@ -22,7 +22,7 @@ export interface ContentPack {
   scriptOutline: string[];
   captions: string[];
   hashtags: string[];
-  mode: 'template';
+  mode: 'template' | 'external';
   note: string;
 }
 
