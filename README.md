@@ -1,6 +1,6 @@
 # AI Creator Studio (AI Avatar Studio) - Phase 1
 
-A mobile-friendly content studio built with **Next.js 15**, **React 19** and **TypeScript**.
+A mobile-friendly content studio built with **Next.js 16**, **React 19** and **TypeScript**.
 
 **Core rule: nothing is published without explicit human approval.**
 
@@ -74,4 +74,4 @@ data/                local draft store (created at runtime, git-ignored)
 
 - The draft store is a local JSON file. It suits single-user development, not multi-user hosting.
 - There is no login yet. Add authentication before deploying publicly.
-- `next` 15.5.x is the patched Next.js 15 line. Its remaining advisories are fixed only in Next 16, a major upgrade planned for a later phase.
+- Runs on Next.js 16.5 (no known audit issues at the time of upgrade). Node.js 20.9 or newer is required.
