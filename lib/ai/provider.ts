@@ -54,7 +54,7 @@ function externalProvider(): AiProvider {
         `Topic: ${req.topic}. Audience: ${req.audience}. Tone: ${req.tone}.`,
         'Return ONLY JSON with keys: hooks (array of 3 strings), scriptOutline (array of 5 strings), captions (array of 2 strings), hashtags (array of strings).',
         'Do not make false claims. Do not invent statistics.',
-      ].join('\n');
+      ].join('\n');7
 
       const res = await fetch(`${base}/chat/completions`, {
         method: 'POST',
@@ -67,7 +67,7 @@ function externalProvider(): AiProvider {
           messages: [{ role: 'user', content: prompt }],
           temperature: 0.7,
         }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(90_000),
       });
 
       if (!res.ok) {
