@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# next.js build output
+.next/
+out/
+
+# environment files - real keys must NEVER be committed
+.env
+.env.local
+.env*.local
+
+# runtime data (local draft store)
+data/
+
+# misc
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+npm-debug.log*
