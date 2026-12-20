@@ -1,25 +1,28 @@
 import 'server-only';
 import { generateContent, type ContentPack, type ContentRequest } from '@/lib/content';
 import { parsePack } from './parse';
+import { buildContentPrompt } from './prompt';
+import { generateWithGemini, geminiConfig } from './gemini';
 
 /**
- * AI provider abstraction (SERVER-ONLY).
+ * AI provider selection (SERVER-ONLY).
  *
- * Two implementations:
- *  - template : built-in, no network. Always available.
- *  - external : OpenAI-compatible chat endpoint. Used ONLY when all of
- *               AI_PROVIDER_BASE_URL, AI_PROVIDER_MODEL and AI_PROVIDER_API_KEY
- *               are set. It is untested against a live key until the owner
- *               runs the connection test.
+ * Priority:
+ *  1. gemini   : GEMINI_API_KEY is set (optional GEMINI_MODEL).
+ *  2. external : AI_PROVIDER_BASE_URL, AI_PROVIDER_MODEL and AI_PROVIDER_API_KEY
+ *                are all set (any OpenAI-compatible chat endpoint).
+ *  3. template : built-in, no network. Always available.
  *
- * The API key is read here, sent only in the Authorization header to the
- * configured base URL, and never logged or returned to the browser.
+ * API keys are read only here and in lib/ai/gemini.ts, on the server. They are
+ * never logged and never returned to the browser.
  */
 
 export interface AiProvider {
-  readonly mode: 'template' | 'external';
+  readonly mode: 'template' | 'external' | 'gemini';
   generate(req: ContentRequest): Promise<ContentPack>;
 }
+
+export type ProviderMode = AiProvider['mode'];
 
 const templateProvider: AiProvider = {
   mode: 'template',
@@ -28,17 +31,27 @@ const templateProvider: AiProvider = {
   },
 };
 
-export function getAiProviderStatus(): { mode: 'template' | 'external'; configured: boolean } {
-  const configured = Boolean(
+function externalConfigured(): boolean {
+  return Boolean(
     process.env.AI_PROVIDER_BASE_URL && process.env.AI_PROVIDER_MODEL && process.env.AI_PROVIDER_API_KEY,
   );
-  return { mode: configured ? 'external' : 'template', configured };
+}
+
+export function getAiProviderStatus(): { mode: ProviderMode; configured: boolean } {
+  if (geminiConfig()) return { mode: 'gemini', configured: true };
+  if (externalConfigured()) return { mode: 'external', configured: true };
+  return { mode: 'template', configured: false };
 }
 
 export function getAiProvider(): AiProvider {
   const status = getAiProviderStatus();
-  if (!status.configured) return templateProvider;
-  return externalProvider();
+  if (status.mode === 'gemini') {
+    return { mode: 'gemini', generate: generateWithGemini };
+  }
+  if (status.mode === 'external') {
+    return externalProvider();
+  }
+  return templateProvider;
 }
 
 function externalProvider(): AiProvider {
@@ -49,26 +62,24 @@ function externalProvider(): AiProvider {
       const model = process.env.AI_PROVIDER_MODEL!;
       const key = process.env.AI_PROVIDER_API_KEY!;
 
-      const prompt = [
-        `Create short-form video content for ${req.platform}.`,
-        `Topic: ${req.topic}. Audience: ${req.audience}. Tone: ${req.tone}.`,
-        'Return ONLY JSON with keys: hooks (array of 3 strings), scriptOutline (array of 5 strings), captions (array of 2 strings), hashtags (array of strings).',
-        'Do not make false claims. Do not invent statistics.',
-      ].join('\n');7
-
-      const res = await fetch(`${base}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.7,
-        }),
-        signal: AbortSignal.timeout(90_000),
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${base}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${key}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content: buildContentPrompt(req) }],
+            temperature: 0.7,
+          }),
+          signal: AbortSignal.timeout(90_000),
+        });
+      } catch {
+        throw new Error('Could not reach the AI provider. Check AI_PROVIDER_BASE_URL and try again.');
+      }
 
       if (!res.ok) {
         // Do not echo the upstream body: it may contain account details.
@@ -77,7 +88,7 @@ function externalProvider(): AiProvider {
 
       const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
       const text = json.choices?.[0]?.message?.content ?? '';
-      return parsePack(text);
+      return parsePack(text, 'external');
     },
   };
 }

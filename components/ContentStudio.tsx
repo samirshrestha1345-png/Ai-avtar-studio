@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ContentPack } from '@/lib/content';
+import { toDraftItems, formatTimedScript, type DraftItem } from '@/lib/content-drafts';
 import type { Platform } from '@/lib/types';
 
 type Tone = 'educational' | 'bold' | 'friendly';
@@ -36,26 +37,39 @@ export function ContentStudio() {
     }
   }
 
-  /** Saves the chosen hook as a DRAFT. It is not published or submitted automatically. */
-  async function saveAsDraft(kind: 'hook' | 'script' | 'caption', text: string, title: string) {
+  /** Saves items as DRAFTS only. Nothing is submitted, approved or published here. */
+  async function saveItems(items: DraftItem[], label: string) {
     setError(null);
-    const res = await fetch('/api/drafts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title,
-        kind,
-        body: text,
-        platform,
-        hashtags: pack?.hashtags ?? [],
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error ?? 'Could not save draft.');
-      return;
+    setSaved(null);
+    try {
+      const res = await fetch('/api/drafts/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'Could not save drafts.');
+        return;
+      }
+      setSaved(`${label}: saved ${data.saved} draft(s). Submit them for review in Drafts & Approval.`);
+    } catch {
+      setError('Network error. Nothing was saved. Check your connection and try again.');
     }
-    setSaved(`Saved as draft: "${data.draft.title}". Submit it for review in Drafts & Approval.`);
+  }
+
+  async function copyText(text: string) {
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      setSaved('Copied to clipboard.');
+    } catch {
+      setError('Copy is not available here. Long-press the text to select and copy it.');
+    }
+  }
+
+  function itemsFor(kind: DraftItem['kind']): DraftItem[] {
+    return pack ? toDraftItems(pack, platform).filter((i) => i.kind === kind) : [];
   }
 
   return (
@@ -68,7 +82,7 @@ export function ContentStudio() {
         <label htmlFor="audience">Audience</label>
         <input id="audience" value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="e.g. first-time earners in Nepal" maxLength={120} />
 
-        <label htmlFor="platform">Platform</label>
+        <label htmlFor="platform">Main platform</label>
         <select id="platform" value={platform} onChange={(e) => setPlatform(e.target.value as Platform)}>
           <option value="youtube">YouTube</option>
           <option value="tiktok">TikTok</option>
@@ -85,7 +99,7 @@ export function ContentStudio() {
 
         <div className="row">
           <button onClick={generate} disabled={busy || !topic || !audience}>
-            {busy ? 'Generating...' : 'Generate ideas'}
+            {busy ? 'Generating...' : 'Generate content'}
           </button>
         </div>
         {error && <p className="error">{error}</p>}
@@ -97,37 +111,98 @@ export function ContentStudio() {
         {pack && (
           <>
             <div className="notice">{pack.note}</div>
+            <p className="muted">Mode: {pack.mode}</p>
+
+            <button onClick={() => saveItems(toDraftItems(pack, platform), 'All content')}>
+              Save All to Drafts ({toDraftItems(pack, platform).length} items)
+            </button>
+
+            {saved && <p className="badge ok">{saved}</p>}
 
             <h2 style={{ marginTop: 16 }}>Video hooks</h2>
             {pack.hooks.map((h, i) => (
               <div key={i} className="stack">
                 <pre className="body">{h}</pre>
-                <button className="secondary" onClick={() => saveAsDraft('hook', h, `Hook ${i + 1}`)}>
-                  Save hook as draft
-                </button>
+                <div className="row">
+                  <button className="secondary" onClick={() => copyText(h)}>Copy</button>
+                  <button className="secondary" onClick={() => saveItems(itemsFor('hook').slice(i, i + 1), `Hook ${i + 1}`)}>
+                    Save hook
+                  </button>
+                </div>
               </div>
             ))}
 
-            <h2 style={{ marginTop: 16 }}>Script outline</h2>
-            <pre className="body">{pack.scriptOutline.join('\n')}</pre>
-            <button className="secondary" onClick={() => saveAsDraft('script', pack.scriptOutline.join('\n'), 'Script outline')}>
-              Save script as draft
-            </button>
-
-            <h2 style={{ marginTop: 16 }}>Captions</h2>
-            {pack.captions.map((c, i) => (
-              <div key={i} className="stack">
-                <pre className="body">{c}</pre>
-                <button className="secondary" onClick={() => saveAsDraft('caption', c, `Caption ${i + 1}`)}>
-                  Save caption as draft
-                </button>
+            <h2 style={{ marginTop: 16 }}>Timed script (60 seconds)</h2>
+            {pack.timedScript.map((s, i) => (
+              <div key={i} className="scene">
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <b>{s.scene}</b>
+                  <span className="badge accent">{s.time}</span>
+                </div>
+                <p className="muted">Voice-over: {s.voiceover}</p>
+                <p className="muted">Visual: {s.visual}</p>
               </div>
             ))}
+            <div className="row">
+              <button className="secondary" onClick={() => copyText(formatTimedScript(pack))}>Copy script</button>
+              <button className="secondary" onClick={() => saveItems(itemsFor('script'), 'Timed script')}>
+                Save script
+              </button>
+            </div>
+
+            <h2 style={{ marginTop: 16 }}>Platform captions</h2>
+            {(
+              [
+                ['TikTok', pack.platformCaptions.tiktok, 'tiktok'],
+                ['Facebook Reels', pack.platformCaptions.facebookReels, 'facebook'],
+                ['YouTube Shorts', pack.platformCaptions.youtubeShorts, 'youtube'],
+              ] as const
+            ).map(([label, text]) => (
+              <div key={label} className="stack">
+                <b>{label}</b>
+                <pre className="body">{text}</pre>
+                <button className="secondary" onClick={() => copyText(text)}>Copy {label}</button>
+              </div>
+            ))}
+
+            <h2 style={{ marginTop: 16 }}>SEO titles and description</h2>
+            {pack.seo.titles.map((t, i) => (
+              <pre key={i} className="body">{t}</pre>
+            ))}
+            <pre className="body">{pack.seo.description}</pre>
+            <div className="row">
+              <button className="secondary" onClick={() => copyText(`${pack.seo.titles[0]}\n\n${pack.seo.description}`)}>
+                Copy title and description
+              </button>
+              <button className="secondary" onClick={() => saveItems(itemsFor('seo'), 'SEO')}>Save SEO</button>
+            </div>
 
             <h2 style={{ marginTop: 16 }}>Hashtags</h2>
             <p className="muted">{pack.hashtags.join(' ')}</p>
 
-            {saved && <p className="badge ok">{saved}</p>}
+            <h2 style={{ marginTop: 16 }}>Thumbnail concepts</h2>
+            {pack.thumbnails.map((t, i) => (
+              <div key={i} className="stack">
+                <p className="muted">Concept: {t.concept}</p>
+                <p className="muted">Overlay text: {t.overlayText}</p>
+                <pre className="body">{t.imagePrompt}</pre>
+                <div className="row">
+                  <button className="secondary" onClick={() => copyText(t.imagePrompt)}>Copy image prompt</button>
+                  <button className="secondary" onClick={() => saveItems(itemsFor('thumbnail').slice(i, i + 1), `Thumbnail ${i + 1}`)}>
+                    Save concept
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <h2 style={{ marginTop: 16 }}>Nepali voice-over</h2>
+            <pre className="body">{pack.nepaliVoiceover}</pre>
+            <div className="row">
+              <button className="secondary" onClick={() => copyText(pack.nepaliVoiceover)}>Copy Nepali text</button>
+              <button className="secondary" onClick={() => saveItems(itemsFor('voiceover'), 'Nepali voice-over')}>
+                Save voice-over
+              </button>
+            </div>
           </>
         )}
       </div>

@@ -4,7 +4,7 @@ export default function ContentPage() {
   return (
     <>
       <h1>AI Content Studio</h1>
-      <p className="sub">Video hooks, scripts, captions and hashtags. Phase 1 uses templates; no AI API is called yet.</p>
+      <p className="sub">Timed scripts, platform captions, SEO, thumbnails and Nepali voice-over. Uses Google Gemini when the server key is set; otherwise built-in templates.</p>
       <ContentStudio />
     </>
   );

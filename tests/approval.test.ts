@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canTransition, publishBlockReason } from '../lib/approval';
+import { canDelete, canEdit, canTransition, publishBlockReason } from '../lib/approval';
 import type { Draft } from '../lib/types';
 
 const base: Draft = {
@@ -20,6 +20,20 @@ test('draft -> pending_review -> approved is the only approval path', () => {
 test('published is terminal', () => {
   assert.equal(canTransition('published', 'draft'), false);
   assert.equal(canTransition('published', 'approved'), false);
+});
+
+test('only draft and rejected items can be edited', () => {
+  assert.equal(canEdit('draft'), true);
+  assert.equal(canEdit('rejected'), true);
+  assert.equal(canEdit('pending_review'), false);
+  assert.equal(canEdit('approved'), false);
+  assert.equal(canEdit('published'), false);
+});
+
+test('only draft and rejected items can be deleted (review record is kept otherwise)', () => {
+  assert.equal(canDelete('draft'), true);
+  assert.equal(canDelete('pending_review'), false);
+  assert.equal(canDelete('approved'), false);
 });
 
 test('publish is refused when not approved', () => {

@@ -1,4 +1,4 @@
-# AI Creator Studio (AI Avatar Studio) - Phase 1
+# AI Creator Studio (AI Avatar Studio) - Phase 2
 
 A mobile-friendly content studio built with **Next.js 16**, **React 19** and **TypeScript**.
 
@@ -76,7 +76,53 @@ data/                local draft store (created at runtime, git-ignored)
 - There is no login yet. Add authentication before deploying publicly.
 - Runs on Next.js 16.5 (no known audit issues at the time of upgrade). Node.js 20.9 or newer is required.
 
-## Phase 2: connectors (what is new)
+## Phase 2: complete content generation
+
+Phase 2 adds full content packs and safe draft handling. Phase 1 features still work.
+
+### What Phase 2 adds
+
+- **Timed script**: a 60-second scene-by-scene script with timestamps, voice-over and visual notes.
+- **Platform captions**: separate captions for TikTok, Facebook Reels and YouTube Shorts.
+- **SEO**: three title options and a description, with hashtags.
+- **Thumbnail concepts**: concept, overlay text (max 4 words) and an English AI image prompt.
+- **Nepali voice-over**: a Devanagari script ready for a text-to-speech tool. Have a native speaker check it.
+- **Save All to Drafts**: saves every generated item in one atomic step. Nothing is submitted or published.
+- **Edit, delete and reuse drafts**: edit draft or rejected items, delete items that were never approved, or copy any draft as a new draft.
+- **Google Gemini**: the server calls the Gemini API when `GEMINI_API_KEY` is set. The key never reaches the browser.
+- **Android-friendly layout**: one column on phones, full-width touch buttons and 48px minimum button height.
+
+### Generation order
+
+1. `GEMINI_API_KEY` set: Google Gemini.
+2. The three `AI_PROVIDER_*` variables set: any OpenAI-compatible endpoint.
+3. Nothing set: built-in templates (no network).
+
+Model output is validated strictly. Anything malformed is rejected and never shown.
+
+### Safety rules kept in Phase 2
+
+- Text can be edited only while a draft is `draft` or `rejected`. Pending or approved text cannot change, so unreviewed text never rides on an approval.
+- Drafts that were submitted, approved or published cannot be deleted, so the review record is kept.
+- Writes to the draft store run through one queue, so simultaneous saves cannot overwrite each other.
+- Publishing is still refused. Upload is planned for Phase 3.
+
+### Gemini setup (beginner steps, Android-friendly)
+
+1. Open Google AI Studio in your phone browser and create an API key.
+2. On Render, open the service, go to **Environment**, add `GEMINI_API_KEY`, and save.
+3. Optional: add `GEMINI_MODEL` if your account uses a different model name.
+4. Redeploy. Open **AI Content**, enter a topic and audience, and tap **Generate content**.
+
+On your own computer, put the same values in `.env.local`, never in Git.
+
+### Known limits (Phase 2)
+
+- The draft store is still a local JSON file. On Render's free plan the disk is not permanent. Drafts can be lost when the service restarts or redeploys. Use a database before relying on drafts.
+- The Nepali voice-over from the template is basic. Gemini output is better, but still needs a native-speaker check.
+- No avatar or video rendering is built yet.
+
+## Phase 2 (earlier step): connectors
 
 - **AI provider layer** (`lib/ai/`): template mode by default. External mode only when `AI_PROVIDER_BASE_URL`, `AI_PROVIDER_MODEL` and `AI_PROVIDER_API_KEY` are all set. Model output is validated strictly.
 - **YouTube connector** (`lib/connectors/`): Google OAuth with read-only scope, state cookie for CSRF protection, tokens stored server-side (`data/connectors.json`, mode 0600), automatic token refresh, and a live connection test.

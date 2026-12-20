@@ -62,7 +62,7 @@ h2 { font-size: 18px; margin: 0 0 12px; }
 
 .grid { display: grid; gap: 16px; }
 .grid.stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
 
 .card {
   background: var(--panel);
@@ -146,6 +146,18 @@ pre.body {
 
 ul.clean { margin: 0; padding-left: 18px; line-height: 1.7; }
 
+.scene {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--panel-2);
+  margin-bottom: 10px;
+}
+.scene p { margin: 6px 0 0; }
+
+.card, .main { overflow-wrap: anywhere; }
+pre.body { max-width: 100%; overflow-x: auto; }
+
 /* Mobile-first: on phones the sidebar becomes a top bar with horizontal scroll. */
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }
@@ -163,4 +175,16 @@ ul.clean { margin: 0; padding-left: 18px; line-height: 1.7; }
   .nav a { white-space: nowrap; margin-bottom: 0; padding: 9px 12px; }
   .main { padding: 16px; }
   h1 { font-size: 22px; }
+}
+
+/* Android phones: bigger touch targets, one column, full-width action buttons. */
+@media (max-width: 760px) {
+  .card { padding: 14px; }
+  .grid { gap: 12px; }
+  .grid.two { grid-template-columns: 1fr; }
+  button { min-height: 48px; }
+  .row > button, .row > a { flex: 1 1 100%; }
+  .row { gap: 8px; }
+  pre.body { font-size: 15px; }
+  .stat-value { font-size: 24px; }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createDraft, listDrafts } from '@/lib/store';
 import type { DraftStatus } from '@/lib/types';
-import { asHashtags, asKind, asPlatform, asString, badRequest } from '@/lib/validate';
+import { asDraftInput, badRequest } from '@/lib/validate';
 
 export const runtime = 'nodejs';
 
@@ -15,26 +15,20 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    body = await req.json();
   } catch {
     return badRequest('Body must be JSON.');
   }
 
-  const title = asString(body.title, 150);
-  const kind = asKind(body.kind);
-  const text = asString(body.body, 10_000);
-  if (!title) return badRequest('title is required.');
-  if (!kind) return badRequest('kind must be hook, script, caption, thumbnail or video_plan.');
-  if (!text) return badRequest('body is required (max 10000 characters).');
+  const input = asDraftInput(body);
+  if (!input) {
+    return badRequest(
+      'Check the draft: title (max 150), kind (hook, script, caption, thumbnail, video_plan, seo or voiceover) and body (max 10000) are required.',
+    );
+  }
 
-  const draft = await createDraft({
-    title,
-    kind,
-    body: text,
-    platform: body.platform === null ? null : asPlatform(body.platform),
-    hashtags: asHashtags(body.hashtags),
-  });
+  const draft = await createDraft(input);
   return NextResponse.json({ draft }, { status: 201 });
 }

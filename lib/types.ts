@@ -1,4 +1,4 @@
-// Shared domain types for the AI Creator Studio (Phase 1).
+// Shared domain types for the AI Creator Studio (Phase 2).
 
 export type Platform = 'youtube' | 'tiktok' | 'instagram' | 'facebook';
 
@@ -15,7 +15,17 @@ export type DraftStatus =
   | 'rejected'
   | 'published';
 
-export type DraftKind = 'hook' | 'script' | 'caption' | 'thumbnail' | 'video_plan';
+export const DRAFT_KINDS = [
+  'hook',
+  'script',
+  'caption',
+  'thumbnail',
+  'video_plan',
+  'seo',
+  'voiceover',
+] as const;
+
+export type DraftKind = (typeof DRAFT_KINDS)[number];
 
 export interface Draft {
   id: string;
@@ -36,7 +46,14 @@ export interface Draft {
 
 export interface DraftEvent {
   at: string;
-  action: 'created' | 'submitted' | 'approved' | 'rejected' | 'published_attempt' | 'published';
+  action:
+    | 'created'
+    | 'edited'
+    | 'submitted'
+    | 'approved'
+    | 'rejected'
+    | 'published_attempt'
+    | 'published';
   note?: string;
 }
 
