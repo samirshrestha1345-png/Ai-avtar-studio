@@ -1,0 +1,28 @@
+# Render Blueprint: one-click setup for the AI Creator Studio.
+# Secrets are NOT stored in this file. Keys marked "sync: false" are entered
+# in the Render dashboard (Environment tab) and never committed to Git.
+services:
+  - type: web
+    name: ai-avatar-studio
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npx next start -H 0.0.0.0 -p $PORT
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PUBLISHING_ENABLED
+        value: "false"
+      - key: YOUTUBE_CLIENT_ID
+        sync: false
+      - key: YOUTUBE_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_REDIRECT_URI
+        sync: false
+      - key: AI_PROVIDER_BASE_URL
+        sync: false
+      - key: AI_PROVIDER_MODEL
+        sync: false
+      - key: AI_PROVIDER_API_KEY
+        sync: false
